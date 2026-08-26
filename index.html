@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مخطط اللياقة الشامل | Pro Fitness Planner</title>
+    
+    <!-- الخطوط -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- الأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- الرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- مكتبة PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            /* المتغيرات الأساسية - الوضع الليلي (الافتراضي) */
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --border: #334155;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            --radius: 12px;
+            --transition: 0.3s ease;
+        }
+
+        [data-theme="light"] {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        
+        body { background: var(--bg-body); color: var(--text-main); transition: background var(--transition), color var(--transition); line-height: 1.6; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* الأزرار */
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: var(--transition); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: rgba(59, 130, 246, 0.1); }
+        .btn-danger { background: var(--danger); color: #fff; }
+
+        /* البطاقات والمدخلات */
+        .card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-muted); }
+        .form-control { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); color: var(--text-main); font-size: 16px; }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+        
+        /* Grid */
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+
+        /* شاشات التطبيق */
+        .screen { display: none; animation: fadeIn 0.4s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* شريط التقدم للنموذج */
+        .progress-bar-bg { width: 100%; background: var(--border); height: 8px; border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--primary); width: 20%; transition: width 0.4s ease; }
+
+        /* التبويبات */
+        .tabs { display: flex; gap: 10px; border-bottom: 2px solid var(--border); margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
+        .tab-btn { background: none; border: none; color: var(--text-muted); font-size: 16px; font-weight: bold; padding: 10px 15px; cursor: pointer; white-space: nowrap; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: var(--primary); border-color: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+
+        /* تصميم البرنامج والتمارين */
+        .day-header { background: rgba(59, 130, 246, 0.1); padding: 15px; border-radius: 8px; margin: 20px 0 10px; font-weight: bold; color: var(--primary); font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .exercise-item { display: flex; gap: 15px; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+        .exercise-item:hover { background: rgba(255,255,255,0.02); }
+        .ex-img-thumb { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: var(--border); flex-shrink: 0; }
+        .ex-details { flex-grow: 1; }
+        .ex-title { font-weight: bold; font-size: 1.1rem; }
+        .ex-meta { color: var(--text-muted); font-size: 0.9rem; margin-top: 5px; }
+
+        /* الشارة / البادج */
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; background: var(--border); color: var(--text-main); margin-left: 5px; }
+        .badge.primary { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
+
+        /* النافذة المنبثقة (Modal) */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal.active { display: flex; animation: fadeIn 0.3s; }
+        .modal-content { background: var(--bg-card); width: 90%; max-width: 600px; max-height: 90vh; border-radius: var(--radius); overflow-y: auto; position: relative; padding: 25px; border: 1px solid var(--border); }
+        .close-modal { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.1); border: none; color: var(--text-main); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 18px; }
+        
+        /* معرض الصور في Modal */
+        .gallery-container { position: relative; width: 100%; height: 250px; background: var(--bg-body); border-radius: 8px; overflow: hidden; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; }
+        .gallery-img { max-width: 100%; max-height: 100%; display: none; object-fit: cover; }
+        .gallery-img.active { display: block; }
+        .gallery-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: white; border: none; padding: 10px; cursor: pointer; font-size: 18px; border-radius: 50%; }
+        .gallery-prev { left: 10px; }
+        .gallery-next { right: 10px; }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--primary); color: white; padding: 15px 20px; border-radius: 8px; box-shadow: var(--shadow); animation: slideIn 0.3s ease forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* الهيدر العلوي والأزرار العامة */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .theme-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 10px; border-radius: 50%; cursor: pointer; width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; }
+
+        /* طباعة */
+        @media print {
+            body { background: #fff !important; color: #000 !important; }
+            .no-print, .top-bar, .tabs, button { display: none !important; }
+            .card, .modal-content { border: none !important; box-shadow: none !important; background: #fff !important; }
+            .day-header { background: #eee !important; color: #000 !important; border-bottom: 2px solid #000; }
+            .ex-img-thumb { filter: grayscale(100%); border: 1px solid #ccc; }
+            * { page-break-inside: avoid; }
+            .screen { display: block !important; }
+            #pdf-content { display: block !important; }
+            #dashboard-screen { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- الشريط العلوي -->
+        <div class="top-bar no-print">
+            <h2><i class="fas fa-dumbbell" style="color: var(--primary);"></i> Pro Fitness Planner</h2>
+            <button class="theme-btn" onclick="toggleTheme()" title="تبديل الوضع"><i class="fas fa-moon" id="theme-icon"></i></button>
+        </div>
+
+        <!-- 1. شاشة الترحيب والإدخال (Wizard) -->
+        <div id="wizard-screen" class="screen active no-print">
+            <div class="card" style="text-align: center; padding: 40px 20px;">
+                <h1 style="margin-bottom: 15px;">أنشئ برنامجك الرياضي الشخصي</h1>
+                <p style="color: var(--text-muted); margin-bottom: 30px; font-size: 1.1rem;">أدخل بياناتك، وسننشئ لك خطة تدريب وتغذية تناسب هدفك، وقتك، ومستواك.</p>
+                <button class="btn btn-primary" onclick="startForm()" style="font-size: 1.2rem; padding: 12px 30px;">ابدأ الآن <i class="fas fa-arrow-left"></i></button>
+            </div>
+        </div>
+
+        <!-- نموذج الإدخال -->
+        <div id="form-screen" class="screen no-print">
+            <div class="card">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="form-progress"></div></div>
+                <h3 id="step-title" style="margin-bottom: 20px; color: var(--primary);">الخطوة 1: المعلومات الأساسية</h3>
+                
+                <form id="setup-form">
+                    <!-- Step 1 -->
+                    <div class="form-step" data-step="1">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>العمر:</label>
+                                <input type="number" id="inp-age" class="form-control" required min="14" max="80">
+                            </div>
+                            <div class="form-group">
+                                <label>الجنس:</label>
+                                <select id="inp-gender" class="form-control" required>
+                                    <option value="male">ذكر</option>
+                                    <option value="female">أنثى</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>الوزن (كجم):</label>
+                                <input type="number" id="inp-weight" class="form-control" required min="30" max="250">
+                            </div>
+                            <div class="form-group">
+                                <label>الطول (سم):</label>
+                                <input type="number" id="inp-height" class="form-control" required min="120" max="230">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="form-step" data-step="2" style="display: none;">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>الهدف الرئيسي:</label>
+                                <select id="inp-goal" class="form-control" required>
+                                    <option value="muscle">بناء العضلات</option>
+                                    <option value="fatloss">خسارة الدهون</option>
+                                    <option value="recomp">إعادة تركيب الجسم (عضلات + خسارة دهون)</option>
+                                    <option value="strength">زيادة القوة</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>مستوى الخبرة:</label>
+                                <select id="inp-exp" class="form-control" required>
+                                    <option value="beginner">مبتدئ (أقل من 6 أشهر)</option>
+                                    <option value="intermediate">متوسط (6 أشهر - سنتين)</option>
+                                    <option value="advanced">متقدم (أكثر من سنتين)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>مستوى النشاط اليومي (خارج الجيم):</label>
+                                <select id="inp-activity" class="form-control" required>
+                                    <option value="1.2">قليل الحركة (مكتبي)</option>
+                                    <option value="1.375">متوسط النشاط</option>
+                                    <option value="1.55">نشيط (عمل يتطلب حركة)</option>
+                                    <option value="1.725">نشيط جداً (عمل بدني شاق)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="form-step" data-step="3" style="display: none;">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>أيام التدريب في الأسبوع:</label>
+                                <select id="inp-days" class="form-control" required>
+                                    <option value="3">3 أيام</option>
+                                    <option value="4">4 أيام</option>
+                                    <option value="5">5 أيام</option>
+                                    <option value="6">6 أيام</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>مدة الحصة التدريبية:</label>
+                                <select id="inp-time" class="form-control" required>
+                                    <option value="30">30 دقيقة</option>
+                                    <option value="45">45 دقيقة</option>
+                                    <option value="60" selected>60 دقيقة</option>
+                                    <option value="90">90 دقيقة</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>المعدات المتوفرة:</label>
+                                <select id="inp-equip" class="form-control" required>
+                                    <option value="gym">جيم كامل المعدات</option>
+                                    <option value="dumbbells">دمبلز فقط / منزلي</option>
+                                    <option value="bodyweight">وزن الجسم فقط</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>هل تعاني من إصابات؟</label>
+                                <select id="inp-injury" class="form-control">
+                                    <option value="no">لا يوجد</option>
+                                    <option value="yes">نعم (يجب الحذر واستشارة طبيب)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الأزرار -->
+                    <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+                        <button type="button" class="btn btn-outline" id="btn-prev" onclick="changeStep(-1)" style="display: none;">السابق</button>
+                        <button type="button" class="btn btn-primary" id="btn-next" onclick="changeStep(1)" style="margin-right: auto;">التالي</button>
+                        <button type="button" class="btn btn-primary" id="btn-submit" onclick="generateProgram()" style="display: none; margin-right: auto;">إنشاء برنامجي <i class="fas fa-magic"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. لوحة التحكم (البرنامج) -->
+        <div id="dashboard-screen" class="screen">
+            <!-- ملخص البيانات -->
+            <div class="card grid-4 no-print" style="text-align: center;">
+                <div>
+                    <i class="fas fa-bullseye fa-2x" style="color:var(--primary); margin-bottom: 10px;"></i>
+                    <p style="color:var(--text-muted); font-size: 0.9rem;">الهدف</p>
+                    <h3 id="out-goal">-</h3>
+                </div>
+                <div>
+                    <i class="fas fa-calendar-week fa-2x" style="color:var(--secondary); margin-bottom: 10px;"></i>
+                    <p style="color:var(--text-muted); font-size: 0.9rem;">التدريب</p>
+                    <h3 id="out-days">-</h3>
+                </div>
+                <div>
+                    <i class="fas fa-fire fa-2x" style="color:var(--danger); margin-bottom: 10px;"></i>
+                    <p style="color:var(--text-muted); font-size: 0.9rem;">السعرات (يومياً)</p>
+                    <h3 id="out-cals">-</h3>
+                </div>
+                <div>
+                    <i class="fas fa-drumstick-bite fa-2x" style="color:#f59e0b; margin-bottom: 10px;"></i>
+                    <p style="color:var(--text-muted); font-size: 0.9rem;">البروتين</p>
+                    <h3 id="out-protein">-</h3>
+                </div>
+            </div>
+
+            <!-- أزرار التصدير -->
+            <div class="no-print" style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <button class="btn btn-primary" onclick="openPdfModal()"><i class="fas fa-file-pdf"></i> حفظ البرنامج PDF</button>
+                <button class="btn btn-outline" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+                <button class="btn btn-outline" onclick="location.reload()" style="margin-right: auto;"><i class="fas fa-redo"></i> إعادة ضبط</button>
+            </div>
+
+            <!-- التبويبات -->
+            <div class="tabs no-print">
+                <button class="tab-btn active" onclick="switchTab('tab-workout')">البرنامج التدريبي</button>
+                <button class="tab-btn" onclick="switchTab('tab-diet')">التغذية والمكملات</button>
+                <button class="tab-btn" onclick="switchTab('tab-library')">مكتبة التمارين</button>
+                <button class="tab-btn" onclick="switchTab('tab-progress')">تقدمي</button>
+            </div>
+
+            <!-- محتوى: البرنامج التدريبي -->
+            <div id="tab-workout" class="tab-content active">
+                <div id="workout-container"></div>
+                <div class="card mt-3" style="background: rgba(239, 68, 68, 0.1); border-color: var(--danger);">
+                    <h4 style="color: var(--danger);"><i class="fas fa-exclamation-triangle"></i> تنبيه هام</h4>
+                    <p id="safety-notice" style="font-size: 0.9rem; margin-top: 5px;">هذه الخطة ليست بديلاً عن التقييم الطبي. حافظ على الإحماء الجيد، وإذا شعرت بألم حاد توقف فوراً.</p>
+                </div>
+            </div>
+
+            <!-- محتوى: التغذية والمكملات -->
+            <div id="tab-diet" class="tab-content">
+                <div class="card">
+                    <h3><i class="fas fa-utensils"></i> خطة التغذية اليومية</h3>
+                    <div class="grid-3" style="margin-top: 15px;">
+                        <div style="background: var(--bg-body); padding: 15px; border-radius: 8px;">
+                            <span class="badge" style="background:#f59e0b; color:#fff">بروتين</span>
+                            <h2 style="margin:10px 0;" id="macro-p">-</h2>
+                            <p style="font-size:0.8rem; color:var(--text-muted)">لبناء وحماية العضلات</p>
+                        </div>
+                        <div style="background: var(--bg-body); padding: 15px; border-radius: 8px;">
+                            <span class="badge" style="background:var(--primary); color:#fff">كربوهيدرات</span>
+                            <h2 style="margin:10px 0;" id="macro-c">-</h2>
+                            <p style="font-size:0.8rem; color:var(--text-muted)">للطاقة والنشاط</p>
+                        </div>
+                        <div style="background: var(--bg-body); padding: 15px; border-radius: 8px;">
+                            <span class="badge" style="background:var(--secondary); color:#fff">دهون صحية</span>
+                            <h2 style="margin:10px 0;" id="macro-f">-</h2>
+                            <p style="font-size:0.8rem; color:var(--text-muted)">لصحة الهرمونات</p>
+                        </div>
+                    </div>
+                    <div id="meals-container" style="margin-top: 20px;"></div>
+                </div>
+                
+                <div class="card">
+                    <h3><i class="fas fa-pills"></i> المكملات المقترحة (اختياري)</h3>
+                    <ul style="margin-top: 15px; padding-right: 20px; color: var(--text-muted);" id="supps-container">
+                        <li style="margin-bottom:10px;"><strong>Whey Protein:</strong> سكوب واحد بعد التمرين (فقط إذا لم تكمل احتياجك من الأكل).</li>
+                        <li style="margin-bottom:10px;"><strong>Creatine Monohydrate:</strong> 3-5 جرام يومياً لتحسين القوة والأداء.</li>
+                        <li><strong>Omega 3 & Multi-Vitamin:</strong> لدعم الصحة العامة إذا كان أكلك يفتقر للتنوع.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- محتوى: مكتبة التمارين -->
+            <div id="tab-library" class="tab-content">
+                <div class="card">
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                        <input type="text" id="search-ex" class="form-control" placeholder="ابحث عن تمرين (مثال: صدر, Squat)..." onkeyup="filterLibrary()" style="flex: 1; min-width: 250px;">
+                        <select id="filter-muscle" class="form-control" onchange="filterLibrary()" style="width: auto;">
+                            <option value="all">كل العضلات</option>
+                            <option value="chest">الصدر</option>
+                            <option value="back">الظهر</option>
+                            <option value="shoulders">الأكتاف</option>
+                            <option value="biceps">بايسبس</option>
+                            <option value="triceps">ترايسبس</option>
+                            <option value="legs">الأرجل</option>
+                            <option value="core">البطن</option>
+                        </select>
+                    </div>
+                    <div id="library-container"></div>
+                </div>
+            </div>
+
+            <!-- محتوى: تقدمي -->
+            <div id="tab-progress" class="tab-content">
+                <div class="card">
+                    <h3>تسجيل الوزن</h3>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <input type="number" id="inp-log-weight" class="form-control" placeholder="وزنك الحالي (كجم)">
+                        <button class="btn btn-primary" onclick="logWeight()">تسجيل</button>
+                    </div>
+                    <canvas id="weightChart" style="margin-top: 20px; width: 100%; max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Modal: تفاصيل التمرين -->
+    <div class="modal" id="ex-modal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal('ex-modal')"><i class="fas fa-times"></i></button>
+            <div class="gallery-container">
+                <img id="mod-img-1" class="gallery-img active" src="" alt="Start">
+                <img id="mod-img-2" class="gallery-img" src="" alt="Mid">
+                <img id="mod-img-3" class="gallery-img" src="" alt="End">
+                <button class="gallery-btn gallery-prev" onclick="changeGallery(-1)"><i class="fas fa-chevron-left"></i></button>
+                <button class="gallery-btn gallery-next" onclick="changeGallery(1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <h2 id="mod-title" style="color: var(--primary);">اسم التمرين</h2>
+            <p id="mod-en-title" style="color: var(--text-muted); margin-bottom: 15px; font-style: italic;"></p>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <span class="badge primary">عضلة أساسية: <span id="mod-muscle"></span></span>
+                <span class="badge">عضلة ثانوية: <span id="mod-sec-muscle"></span></span>
+                <span class="badge" id="mod-equip"></span>
+            </div>
+
+            <div style="background: var(--bg-body); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                <strong>طريقة الأداء:</strong>
+                <ol id="mod-steps" style="padding-right: 20px; margin-top: 10px; color: var(--text-muted);"></ol>
+            </div>
+
+            <div style="border-right: 3px solid var(--danger); padding-right: 10px; margin-bottom: 15px;">
+                <strong style="color: var(--danger);">الأخطاء الشائعة:</strong>
+                <ul id="mod-mistakes" style="padding-right: 20px; margin-top: 5px; color: var(--text-muted); font-size: 0.9rem;"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: إعدادات PDF -->
+    <div class="modal" id="pdf-modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <button class="close-modal" onclick="closeModal('pdf-modal')"><i class="fas fa-times"></i></button>
+            <h3 style="margin-bottom: 20px; color: var(--primary);">ماذا تريد أن تحفظ في PDF؟</h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+                <label><input type="checkbox" id="pdf-chk-summary" checked> ملخص البيانات</label>
+                <label><input type="checkbox" id="pdf-chk-workout" checked> برنامج التمرين بالصور</label>
+                <label><input type="checkbox" id="pdf-chk-diet" checked> خطة التغذية والمكملات</label>
+                <label><input type="checkbox" id="pdf-chk-tips" checked> النصائح والتوجيهات</label>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" onclick="generatePDF()"><i class="fas fa-download"></i> إنشاء وتنزيل PDF</button>
+        </div>
+    </div>
+
+    <!-- حاوية مخفية لتجميع محتوى PDF لضمان جودة الطباعة -->
+    <div id="pdf-render-container" style="display: none; background: white; color: black; padding: 20px; direction: rtl;"></div>
+
+    <!-- التنبيهات (Toast) -->
+    <div id="toast-container"></div>
+
+    <script>
+        // --- 1. قاعدة بيانات التمارين (40 تمرين) ---
+        // يتم إنشاء الصور عبر خدمة Placehold.co لضمان عدم وجود صور مكسورة وتمثيل الحركة
+        const getImg = (text) => `https://placehold.co/600x400/1e293b/3b82f6?text=${text.replace(/ /g, '+')}`;
+        
+        const db = [
+            // Chest
+            { id: 'c1', en: 'Bench Press', ar: 'ضغط الصدر بالبار', m: 'chest', sm: 'triceps, shoulders', eq: 'gym', diff: 'متوسط', steps: ['استلقِ على المقعد.', 'أمسك البار بقبضة باتساع الكتفين.', 'اخفض البار ببطء لمنتصف الصدر.', 'ادفع البار لأعلى بقوة.'], err: ['رفع الحوض', 'إنزال البار بسرعة'], imgs: [getImg('Bench+Start'), getImg('Bench+Mid'), getImg('Bench+End')] },
+            { id: 'c2', en: 'Incline Dumbbell Press', ar: 'ضغط صدر مائل بالدمبل', m: 'chest', sm: 'shoulders, triceps', eq: 'dumbbells', diff: 'متوسط', steps: ['اضبط المقعد بزاوية 30-45.', 'ارفع الدمبلز للأعلى.', 'انزل ببطء حتى مستوى الصدر.', 'ادفع للأعلى.'], err: ['فتح الكوعين للخارج بشكل مبالغ'], imgs: [getImg('Inc+DB+Start'), getImg('Inc+DB+Mid'), getImg('Inc+DB+End')] },
+            { id: 'c3', en: 'Push Ups', ar: 'تمرين الضغط', m: 'chest', sm: 'triceps, core', eq: 'bodyweight', diff: 'مبتدئ', steps: ['ضع يديك على الأرض.', 'حافظ على استقامة ظهرك.', 'انزل حتى يقترب صدرك من الأرض.', 'ادفع للأعلى.'], err: ['سقوط الحوض للأسفل'], imgs: [getImg('Pushup+Start'), getImg('Pushup+Mid'), getImg('Pushup+End')] },
+            { id: 'c4', en: 'Cable Crossover', ar: 'تجميع كابل للصدر', m: 'chest', sm: 'front delt', eq: 'gym', diff: 'متوسط', steps: ['قف في منتصف جهاز الكابل.', 'اسحب المقابض للداخل وللأسفل.', 'اعصر عضلات الصدر.', 'عد ببطء.'], err: ['استخدام أوزان ثقيلة وفقدان التوازن'], imgs: [getImg('Cable+Start'), getImg('Cable+Mid'), getImg('Cable+End')] },
+            { id: 'c5', en: 'Dumbbell Fly', ar: 'تفتيح صدر بالدمبل', m: 'chest', sm: 'front delt', eq: 'dumbbells', diff: 'متوسط', steps: ['استلقِ وارفع الدمبلز.', 'افتح ذراعيك ببطء مع ثني الكوع قليلاً.', 'عد لنقطة البداية.'], err: ['فرد الكوع بالكامل (خطر على المفصل)'], imgs: [getImg('Fly+1'), getImg('Fly+2'), getImg('Fly+3')] },
+            
+            // Back
+            { id: 'b1', en: 'Pull Up', ar: 'العقلة', m: 'back', sm: 'biceps, core', eq: 'bodyweight', diff: 'متقدم', steps: ['تعلق بالبار بقبضة واسعة.', 'اسحب جسمك للأعلى حتى ذقنك.', 'انزل ببطء.'], err: ['التأرجح واستخدام الزخم'], imgs: [getImg('Pullup+1'), getImg('Pullup+2'), getImg('Pullup+3')] },
+            { id: 'b2', en: 'Lat Pulldown', ar: 'سحب ظهر واسع', m: 'back', sm: 'biceps', eq: 'gym', diff: 'مبتدئ', steps: ['اجلس واسحب البار لأسفل باتجاه أعلى الصدر.', 'حافظ على استقامة ظهرك.', 'عد ببطء.'], err: ['الميل للخلف بشكل مبالغ فيه'], imgs: [getImg('Lat+1'), getImg('Lat+2'), getImg('Lat+3')] },
+            { id: 'b3', en: 'Barbell Row', ar: 'تجديف بالبار', m: 'back', sm: 'biceps, lower back', eq: 'gym', diff: 'متوسط', steps: ['انحنِ للأمام بزاوية 45.', 'اسحب البار باتجاه بطنك.', 'انزل ببطء.'], err: ['تقوس أسفل الظهر'], imgs: [getImg('Row+1'), getImg('Row+2'), getImg('Row+3')] },
+            { id: 'b4', en: 'One Arm Dumbbell Row', ar: 'تجديف بالدمبل ذراع واحد', m: 'back', sm: 'biceps', eq: 'dumbbells', diff: 'مبتدئ', steps: ['ضع ركبة ويد على المقعد.', 'اسحب الدمبل للخلف باتجاه حوضك.', 'انزل ببطء.'], err: ['دوران الجذع'], imgs: [getImg('DB+Row+1'), getImg('DB+Row+2'), getImg('DB+Row+3')] },
+            { id: 'b5', en: 'Face Pull', ar: 'سحب للوجه (كابل)', m: 'back', sm: 'rear delts, traps', eq: 'gym', diff: 'متوسط', steps: ['استخدم الحبل واسحبه باتجاه وجهك.', 'افتح كوعيك للخارج.'], err: ['استخدام وزن ثقيل جداً'], imgs: [getImg('Facepull+1'), getImg('Facepull+2'), getImg('Facepull+3')] },
+
+            // Shoulders
+            { id: 's1', en: 'Overhead Press', ar: 'ضغط أكتاف بالبار', m: 'shoulders', sm: 'triceps, core', eq: 'gym', diff: 'متوسط', steps: ['قف وادفع البار من مستوى الكتف للأعلى.', 'انزل ببطء.'], err: ['تقوس الظهر'], imgs: [getImg('OHP+1'), getImg('OHP+2'), getImg('OHP+3')] },
+            { id: 's2', en: 'Dumbbell Shoulder Press', ar: 'ضغط أكتاف دمبل', m: 'shoulders', sm: 'triceps', eq: 'dumbbells', diff: 'مبتدئ', steps: ['اجلس وادفع الدمبلز للأعلى فوق رأسك.'], err: ['ضرب الدمبلز ببعضها في الأعلى'], imgs: [getImg('DB+Press+1'), getImg('DB+Press+2'), getImg('DB+Press+3')] },
+            { id: 's3', en: 'Lateral Raise', ar: 'رفرفة جانبي دمبل', m: 'shoulders', sm: 'traps', eq: 'dumbbells', diff: 'مبتدئ', steps: ['ارفع الدمبلز للجانبين حتى مستوى الكتف.'], err: ['رفع الوزن أعلى من الكتف'], imgs: [getImg('Lat+Raise+1'), getImg('Lat+Raise+2'), getImg('Lat+Raise+3')] },
+            { id: 's4', en: 'Front Raise', ar: 'رفرفة أمامي', m: 'shoulders', sm: 'chest', eq: 'dumbbells', diff: 'مبتدئ', steps: ['ارفع الوزن للأمام حتى مستوى نظرك.'], err: ['التأرجح'], imgs: [getImg('Front+Raise+1'), getImg('Front+Raise+2'), getImg('Front+Raise+3')] },
+            { id: 's5', en: 'Pike Pushup', ar: 'ضغط بايك (وزن الجسم)', m: 'shoulders', sm: 'triceps', eq: 'bodyweight', diff: 'متوسط', steps: ['خذ وضعية 8 بجسمك وانزل برأسك للأرض وادفع.'], err: ['توسيع المسافة بين اليدين'], imgs: [getImg('Pike+1'), getImg('Pike+2'), getImg('Pike+3')] },
+
+            // Legs
+            { id: 'l1', en: 'Squat', ar: 'سكوات بالبار', m: 'legs', sm: 'glutes, core', eq: 'gym', diff: 'متقدم', steps: ['ضع البار على ظهرك.', 'انزل كأنك تجلس على كرسي.', 'ادفع للأعلى.'], err: ['دخول الركبة للداخل', 'رفع الكعب'], imgs: [getImg('Squat+1'), getImg('Squat+2'), getImg('Squat+3')] },
+            { id: 'l2', en: 'Leg Press', ar: 'مكبس أرجل', m: 'legs', sm: 'glutes', eq: 'gym', diff: 'مبتدئ', steps: ['اجلس وادفع المنصة.', 'انزل ببطء.'], err: ['قفل الركبة تماماً في الأعلى (خطر)'], imgs: [getImg('Leg+Press+1'), getImg('Leg+Press+2'), getImg('Leg+Press+3')] },
+            { id: 'l3', en: 'Romanian Deadlift', ar: 'ديدليفت روماني', m: 'legs', sm: 'hamstrings, lower back', eq: 'dumbbells', diff: 'متوسط', steps: ['انحنِ من الحوض مع إبقاء الأرجل شبه مستقيمة.'], err: ['تقوس الظهر'], imgs: [getImg('RDL+1'), getImg('RDL+2'), getImg('RDL+3')] },
+            { id: 'l4', en: 'Lunges', ar: 'طعنات (Lunges)', m: 'legs', sm: 'glutes', eq: 'bodyweight', diff: 'متوسط', steps: ['خذ خطوة للأمام وانزل بركبتك الخلفية للأرض.'], err: ['تجاوز الركبة لمشط القدم بكثير'], imgs: [getImg('Lunge+1'), getImg('Lunge+2'), getImg('Lunge+3')] },
+            { id: 'l5', en: 'Calf Raise', ar: 'سمانة وقوف', m: 'legs', sm: '-', eq: 'bodyweight', diff: 'مبتدئ', steps: ['قف على مشط قدمك وارفع كعبك.'], err: ['السرعة في الأداء'], imgs: [getImg('Calf+1'), getImg('Calf+2'), getImg('Calf+3')] },
+
+            // Arms (Biceps & Triceps)
+            { id: 'a1', en: 'Barbell Curl', ar: 'بايسبس بالبار', m: 'biceps', sm: 'forearms', eq: 'gym', diff: 'مبتدئ', steps: ['ارفع البار باتجاه صدرك.'], err: ['مرجحة الظهر'], imgs: [getImg('Curl+1'), getImg('Curl+2'), getImg('Curl+3')] },
+            { id: 'a2', en: 'Dumbbell Hammer Curl', ar: 'بايسبس مطرقة دمبل', m: 'biceps', sm: 'brachialis', eq: 'dumbbells', diff: 'مبتدئ', steps: ['امسك الدمبلز رأسياً وارفعها.'], err: ['التأرجح'], imgs: [getImg('Hammer+1'), getImg('Hammer+2'), getImg('Hammer+3')] },
+            { id: 'a3', en: 'Triceps Pushdown', س: 'ترايسبس كابل', m: 'triceps', sm: '-', eq: 'gym', diff: 'مبتدئ', steps: ['ادفع الكابل للأسفل حتى تستقيم ذراعك.'], err: ['تحريك الكوع من مكانه'], imgs: [getImg('Tricep+1'), getImg('Tricep+2'), getImg('Tricep+3')] },
+            { id: 'a4', en: 'Overhead Triceps Extension', ar: 'امتداد ترايسبس فوق الرأس دمبل', m: 'triceps', sm: '-', eq: 'dumbbells', diff: 'متوسط', steps: ['امسك دمبل خلف رأسك وارفعه للأعلى.'], err: ['فتح الكوعين جداً'], imgs: [getImg('Tri+Ext+1'), getImg('Tri+Ext+2'), getImg('Tri+Ext+3')] },
+            { id: 'a5', en: 'Chair Dips', ar: 'ترايسبس على الكرسي', m: 'triceps', sm: 'chest', eq: 'bodyweight', diff: 'متوسط', steps: ['استند على كرسي وانزل بحوضك.'], err: ['الابتعاد عن الكرسي'], imgs: [getImg('Dips+1'), getImg('Dips+2'), getImg('Dips+3')] },
+
+            // Core
+            { id: 'cr1', en: 'Plank', ar: 'بلانك', m: 'core', sm: 'shoulders', eq: 'bodyweight', diff: 'متوسط', steps: ['استند على ساعديك وأصابع قدميك.', 'حافظ على استقامة جسمك كلوح خشب.'], err: ['رفع الحوض لأعلى أو سقوطه لأسفل'], imgs: [getImg('Plank+1'), getImg('Plank+2'), getImg('Plank+3')] },
+            { id: 'cr2', en: 'Crunch', ar: 'كرانش (بطن)', m: 'core', sm: '-', eq: 'bodyweight', diff: 'مبتدئ', steps: ['استلقِ واثنِ ركبتيك.', 'ارفع كتفيك عن الأرض قليلاً.'], err: ['سحب الرقبة باليدين'], imgs: [getImg('Crunch+1'), getImg('Crunch+2'), getImg('Crunch+3')] }
+        ];
+
+        // --- 2. إدارة الواجهة والـ Theme ---
+        function toggleTheme() {
+            const body = document.documentElement;
+            const current = body.getAttribute('data-theme');
+            const target = current === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', target);
+            document.getElementById('theme-icon').className = target === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            localStorage.setItem('theme', target);
+        }
+        if(localStorage.getItem('theme') === 'light') toggleTheme();
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas fa-check-circle"></i> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // --- 3. نظام الإدخال (Wizard) ---
+        let currentStep = 1;
+        let userData = {};
+
+        function startForm() {
+            document.getElementById('wizard-screen').classList.remove('active');
+            document.getElementById('form-screen').classList.add('active');
+        }
+
+        function changeStep(dir) {
+            const steps = document.querySelectorAll('.form-step');
+            
+            // تحقق من الإدخالات
+            if(dir === 1) {
+                const inputs = steps[currentStep-1].querySelectorAll('input, select');
+                for(let inp of inputs) {
+                    if(!inp.checkValidity()) {
+                        inp.reportValidity();
+                        return;
+                    }
+                }
+            }
+
+            steps[currentStep-1].style.display = 'none';
+            currentStep += dir;
+            steps[currentStep-1].style.display = 'block';
+
+            // تحديث شريط التقدم والزر
+            document.getElementById('form-progress').style.width = ((currentStep / steps.length) * 100) + '%';
+            document.getElementById('step-title').innerText = `الخطوة ${currentStep}: ${currentStep===1?'المعلومات الأساسية':currentStep===2?'الهدف والمستوى':'تفاصيل التدريب'}`;
+            
+            document.getElementById('btn-prev').style.display = currentStep === 1 ? 'none' : 'block';
+            if (currentStep === steps.length) {
+                document.getElementById('btn-next').style.display = 'none';
+                document.getElementById('btn-submit').style.display = 'block';
+            } else {
+                document.getElementById('btn-next').style.display = 'block';
+                document.getElementById('btn-submit').style.display = 'none';
+            }
+        }
+
+        // --- 4. محرك الحسابات وإنشاء البرنامج ---
+        function generateProgram() {
+            // تجميع البيانات
+            userData = {
+                age: +document.getElementById('inp-age').value,
+                gender: document.getElementById('inp-gender').value,
+                weight: +document.getElementById('inp-weight').value,
+                height: +document.getElementById('inp-height').value,
+                goal: document.getElementById('inp-goal').value,
+                exp: document.getElementById('inp-exp').value,
+                activity: +document.getElementById('inp-activity').value,
+                days: +document.getElementById('inp-days').value,
+                time: +document.getElementById('inp-time').value,
+                equip: document.getElementById('inp-equip').value,
+                injury: document.getElementById('inp-injury').value
+            };
+
+            // حسابات التغذية (Mifflin-St Jeor)
+            let bmr = (10 * userData.weight) + (6.25 * userData.height) - (5 * userData.age);
+            bmr += (userData.gender === 'male') ? 5 : -161;
+            let tdee = bmr * userData.activity;
+            
+            let targetCals = tdee;
+            let pRatio = 2.0; // جرام بروتين لكل كجم
+            
+            if (userData.goal === 'muscle') { targetCals += 300; }
+            else if (userData.goal === 'fatloss') { targetCals -= 500; pRatio = 2.2; }
+            else if (userData.goal === 'recomp') { targetCals -= 100; pRatio = 2.2; }
+            
+            userData.cals = Math.round(targetCals);
+            userData.protein = Math.round(userData.weight * pRatio);
+            userData.fat = Math.round((userData.cals * 0.25) / 9);
+            userData.carbs = Math.round((userData.cals - (userData.protein * 4) - (userData.fat * 9)) / 4);
+
+            // تحديث واجهة الملخص
+            const goalDict = { muscle: 'بناء العضلات', fatloss: 'خسارة الدهون', recomp: 'إعادة التركيب', strength: 'القوة' };
+            document.getElementById('out-goal').innerText = goalDict[userData.goal];
+            document.getElementById('out-days').innerText = `${userData.days} أيام / ${userData.time} دقيقة`;
+            document.getElementById('out-cals').innerText = userData.cals;
+            document.getElementById('out-protein').innerText = userData.protein + 'g';
+            
+            document.getElementById('macro-p').innerText = userData.protein + 'g';
+            document.getElementById('macro-c').innerText = userData.carbs + 'g';
+            document.getElementById('macro-f').innerText = userData.fat + 'g';
+
+            buildWorkoutLogic();
+            buildDietPlan();
+            populateLibrary();
+            initChart();
+
+            // تحذير الإصابة
+            const notice = document.getElementById('safety-notice');
+            if(userData.injury === 'yes') {
+                notice.innerHTML = "⚠️ <strong>تحذير:</strong> لقد أشرت لوجود إصابة. يرجى تجنب أي تمرين يسبب ألماً في منطقة الإصابة واستشارة المختص فوراً. لا تضغط على نفسك.";
+            }
+
+            document.getElementById('form-screen').classList.remove('active');
+            document.getElementById('dashboard-screen').classList.add('active');
+            showToast("تم إنشاء برنامجك بنجاح!");
+        }
+
+        // --- 5. منطق بناء جدول التمارين الذكي ---
+        let currentWorkoutPlan = [];
+        function buildWorkoutLogic() {
+            const container = document.getElementById('workout-container');
+            container.innerHTML = '';
+            currentWorkoutPlan = [];
+
+            // تصفية التمارين حسب المعدات المتوفرة
+            let availableEx = db;
+            if(userData.equip === 'dumbbells') availableEx = db.filter(e => e.eq !== 'gym');
+            if(userData.equip === 'bodyweight') availableEx = db.filter(e => e.eq === 'bodyweight');
+
+            // دوال جلب تمارين عشوائية لعضلة معينة
+            const getEx = (muscle) => {
+                const list = availableEx.filter(e => e.m === muscle);
+                return list.length > 0 ? list[Math.floor(Math.random() * list.length)] : availableEx[0]; // fallback
+            };
+
+            // تحديد الحجم التدريبي حسب الوقت
+            // 30m = ~4 exercises, 60m = ~6 exercises, 90m = ~8 exercises
+            let exCountPerDay = userData.time === 30 ? 4 : (userData.time === 60 ? 6 : 8);
+            let sets = userData.exp === 'beginner' ? 2 : 3;
+            if(userData.goal === 'strength') sets = 4;
+            let reps = userData.goal === 'strength' ? '4-6' : (userData.goal === 'muscle' ? '8-12' : '10-15');
+            let rest = userData.goal === 'strength' ? '120ث' : '90ث';
+
+            let splitType = [];
+            // تحديد التقسيم
+            if(userData.days <= 3) splitType = ['شامل الجسم', 'شامل الجسم', 'شامل الجسم'];
+            else if(userData.days === 4) splitType = ['علوي (Upper)', 'سفلي (Lower)', 'علوي (Upper)', 'سفلي (Lower)'];
+            else splitType = Array(userData.days).fill().map((_,i) => ['صدر وباي', 'ظهر وتراي', 'أرجل وبطن', 'أكتاف'][i%4]);
+
+            splitType.forEach((dayName, idx) => {
+                let dayExercises = [];
+                if(dayName.includes('شامل')) {
+                    dayExercises = [getEx('chest'), getEx('back'), getEx('legs'), getEx('shoulders')];
+                    if(exCountPerDay > 4) dayExercises.push(getEx('core'), getEx('biceps'));
+                } else if(dayName.includes('علوي')) {
+                    dayExercises = [getEx('chest'), getEx('back'), getEx('shoulders'), getEx('biceps'), getEx('triceps')];
+                } else if(dayName.includes('سفلي')) {
+                    dayExercises = [getEx('legs'), getEx('legs'), getEx('core')];
+                } else {
+                    // تقسيمات عضلات مخصصة (fallback basic logic)
+                    let mainMuscle = dayName.includes('صدر') ? 'chest' : (dayName.includes('ظهر') ? 'back' : 'legs');
+                    dayExercises = [getEx(mainMuscle), getEx(mainMuscle)];
+                    if(exCountPerDay > 3) dayExercises.push(getEx('core'));
+                }
+
+                // تجنب التكرار (Unique) وإكمال العدد
+                dayExercises = [...new Set(dayExercises)];
+
+                currentWorkoutPlan.push({ title: `اليوم ${idx+1} - ${dayName}`, exercises: dayExercises.map(e => ({...e, sets, reps, rest})) });
+
+                // رسم HTML
+                let html = `<div class="day-header" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'">
+                    <span>${dayName} (اليوم ${idx+1})</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div style="display:block; border: 1px solid var(--border); border-top: none; padding: 10px; border-radius: 0 0 8px 8px;">`;
+                
+                dayExercises.forEach(ex => {
+                    html += `
+                    <div class="exercise-item" onclick="openExerciseModal('${ex.id}')" style="cursor:pointer;">
+                        <img src="${ex.imgs[0]}" class="ex-img-thumb" alt="${ex.ar}">
+                        <div class="ex-details">
+                            <div class="ex-title">${ex.ar} <span style="font-size:0.8rem; color:var(--text-muted)">- ${ex.en}</span></div>
+                            <div class="ex-meta">${sets} مجموعات × ${reps} تكرار | راحة: ${rest}</div>
+                            <span class="badge primary">${ex.m}</span>
+                        </div>
+                        <i class="fas fa-info-circle" style="color:var(--primary); font-size:1.5rem;"></i>
+                    </div>`;
+                });
+                html += `</div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        // --- 6. خطة التغذية ---
+        function buildDietPlan() {
+            const meals = [
+                { name: 'الإفطار', perc: 0.25, items: 'بيض / شوفان / حليب / توست أسمر' },
+                { name: 'الغداء', perc: 0.35, items: 'صدر دجاج / أرز / سلطة خضراء / زيت زيتون' },
+                { name: 'وجبة خفيفة (قبل التمرين)', perc: 0.15, items: 'موز / زبدة فول سوداني / قهوة' },
+                { name: 'العشاء (بعد التمرين)', perc: 0.25, items: 'سمك أو تونة / بطاطس مشوية / خضار مسلوق' }
+            ];
+            let html = '';
+            meals.forEach(m => {
+                let cal = Math.round(userData.cals * m.perc);
+                html += `
+                <div style="padding:15px; border-bottom:1px solid var(--border);">
+                    <h4 style="color:var(--primary)">${m.name} <span style="float:left; font-size:0.9rem; color:var(--text-muted)">~${cal} سعرة</span></h4>
+                    <p style="color:var(--text-muted); font-size:0.9rem; margin-top:5px;"><i class="fas fa-utensils"></i> خيارات مقترحة: ${m.items}</p>
+                </div>`;
+            });
+            document.getElementById('meals-container').innerHTML = html;
+        }
+
+        // --- 7. التبويبات والمودال (الواجهة) ---
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        let currImgIdx = 0;
+        let currExImgs = [];
+        
+        function openExerciseModal(id) {
+            const ex = db.find(e => e.id === id);
+            if(!ex) return;
+            
+            document.getElementById('mod-title').innerText = ex.ar;
+            document.getElementById('mod-en-title').innerText = ex.en;
+            document.getElementById('mod-muscle').innerText = ex.m;
+            document.getElementById('mod-sec-muscle').innerText = ex.sm;
+            document.getElementById('mod-equip').innerText = ex.eq === 'bodyweight' ? 'وزن الجسم' : (ex.eq === 'dumbbells' ? 'دمبلز' : 'جيم');
+            
+            document.getElementById('mod-steps').innerHTML = ex.steps.map(s => `<li>${s}</li>`).join('');
+            document.getElementById('mod-mistakes').innerHTML = ex.err.map(e => `<li>${e}</li>`).join('');
+
+            currExImgs = ex.imgs;
+            currImgIdx = 0;
+            updateGallery();
+
+            document.getElementById('ex-modal').classList.add('active');
+        }
+
+        function updateGallery() {
+            document.getElementById('mod-img-1').src = currExImgs[0] || '';
+            document.getElementById('mod-img-2').src = currExImgs[1] || '';
+            document.getElementById('mod-img-3').src = currExImgs[2] || '';
+            
+            document.querySelectorAll('.gallery-img').forEach((img, i) => {
+                img.classList.toggle('active', i === currImgIdx);
+            });
+        }
+
+        function changeGallery(dir) {
+            currImgIdx += dir;
+            if(currImgIdx > 2) currImgIdx = 0;
+            if(currImgIdx < 0) currImgIdx = 2;
+            updateGallery();
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // --- 8. مكتبة التمارين (الفلترة) ---
+        function populateLibrary() { filterLibrary(); }
+        
+        function filterLibrary() {
+            const q = document.getElementById('search-ex').value.toLowerCase();
+            const m = document.getElementById('filter-muscle').value;
+            
+            const filtered = db.filter(e => {
+                const matchName = e.ar.includes(q) || e.en.toLowerCase().includes(q);
+                const matchMuscle = m === 'all' || e.m === m;
+                return matchName && matchMuscle;
+            });
+
+            let html = '';
+            filtered.forEach(ex => {
+                html += `
+                <div class="exercise-item" onclick="openExerciseModal('${ex.id}')" style="cursor:pointer; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
+                    <img src="${ex.imgs[0]}" class="ex-img-thumb" alt="${ex.ar}">
+                    <div class="ex-details">
+                        <div class="ex-title">${ex.ar}</div>
+                        <div class="ex-meta">${ex.en} | صعوبة: ${ex.diff}</div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('library-container').innerHTML = html || '<p style="text-align:center; padding:20px;">لا يوجد تمرين مطابق.</p>';
+        }
+
+        // --- 9. متتبع التقدم (Progress Tracker) ---
+        let weightLog = JSON.parse(localStorage.getItem('weightLog') || '[]');
+        let chart;
+
+        function initChart() {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            if(chart) chart.destroy();
+            
+            let labels = weightLog.map(w => w.date);
+            let data = weightLog.map(w => w.val);
+            
+            if(data.length === 0 && userData.weight) {
+                let d = new Date().toLocaleDateString('ar-EG');
+                labels = [d]; data = [userData.weight];
+                weightLog.push({date: d, val: userData.weight});
+                localStorage.setItem('weightLog', JSON.stringify(weightLog));
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'وزني (كجم)',
+                        data: data,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                }
+            });
+        }
+
+        function logWeight() {
+            const val = document.getElementById('inp-log-weight').value;
+            if(!val) return;
+            weightLog.push({ date: new Date().toLocaleDateString('ar-EG'), val: +val });
+            localStorage.setItem('weightLog', JSON.stringify(weightLog));
+            initChart();
+            document.getElementById('inp-log-weight').value = '';
+            showToast('تم تسجيل الوزن!');
+        }
+
+        // --- 10. تصدير PDF ---
+        function openPdfModal() { document.getElementById('pdf-modal').classList.add('active'); }
+
+        function generatePDF() {
+            closeModal('pdf-modal');
+            showToast("جاري تجهيز ملف PDF...");
+            
+            const cont = document.getElementById('pdf-render-container');
+            cont.innerHTML = `
+                <div style="text-align:center; padding: 20px; border-bottom: 2px solid #ccc; margin-bottom: 20px;">
+                    <h1 style="color: #3b82f6;">برنامج اللياقة الشخصي</h1>
+                    <p>تاريخ الإنشاء: ${new Date().toLocaleDateString('ar-EG')}</p>
+                </div>
+            `;
+
+            // ملخص البيانات
+            if(document.getElementById('pdf-chk-summary').checked) {
+                cont.innerHTML += `
+                    <h3>ملخص البيانات</h3>
+                    <table style="width:100%; text-align:right; border-collapse: collapse; margin-bottom: 20px;">
+                        <tr style="border-bottom: 1px solid #ddd;">
+                            <td style="padding: 8px;"><strong>الهدف:</strong> ${document.getElementById('out-goal').innerText}</td>
+                            <td style="padding: 8px;"><strong>التدريب:</strong> ${userData.days} أيام / ${userData.time} دقيقة</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #ddd;">
+                            <td style="padding: 8px;"><strong>السعرات:</strong> ${userData.cals} kcal</td>
+                            <td style="padding: 8px;"><strong>الماكروز:</strong> بروتين ${userData.protein}g | كارب ${userData.carbs}g | دهون ${userData.fat}g</td>
+                        </tr>
+                    </table>
+                `;
+            }
+
+            // التمارين
+            if(document.getElementById('pdf-chk-workout').checked) {
+                cont.innerHTML += `<h3>البرنامج الأسبوعي</h3>`;
+                currentWorkoutPlan.forEach(day => {
+                    let dayHtml = `<div style="background:#f1f5f9; padding: 10px; font-weight:bold; margin-top:15px; border-right: 4px solid #3b82f6;">${day.title}</div><table style="width:100%; border-collapse: collapse; font-size:0.9rem;">`;
+                    day.exercises.forEach(ex => {
+                        dayHtml += `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 10px; width: 60px;"><img src="${ex.imgs[0]}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
+                            <td style="padding: 10px;"><strong>${ex.ar}</strong><br><span style="color:#666;">${ex.en}</span></td>
+                            <td style="padding: 10px; text-align: left;">${ex.sets}x${ex.reps} | راحة ${ex.rest}</td>
+                        </tr>`;
+                    });
+                    dayHtml += `</table>`;
+                    cont.innerHTML += dayHtml;
+                });
+            }
+
+            // التغذية
+            if(document.getElementById('pdf-chk-diet').checked) {
+                cont.innerHTML += `<h3 style="margin-top:20px;">خطة التغذية</h3>` + document.getElementById('meals-container').innerHTML;
+                cont.innerHTML += `<h3 style="margin-top:20px;">المكملات</h3><ul>` + document.getElementById('supps-container').innerHTML + `</ul>`;
+            }
+
+            cont.style.display = 'block';
+
+            // html2pdf
+            const opt = {
+                margin:       10,
+                filename:     'برنامجي_الرياضي.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(cont).save().then(() => {
+                cont.style.display = 'none';
+                cont.innerHTML = '';
+            });
+        }
+    </script>
+</body>
+</html>
